@@ -10,7 +10,8 @@ class LocalDatabaseService {
   // _onUpgrade below. Version history:
   //   1 → initial schema
   //   2 → added createdAt index on transactions & records
-  static const int _databaseVersion = 2;
+  //   3 → added stable category icon keys
+  static const int _databaseVersion = 3;
 
   // Table names
   static const String _transactionsTable = 'transactions';
@@ -74,6 +75,8 @@ class LocalDatabaseService {
         name TEXT NOT NULL,
         iconCodePoint INTEGER NOT NULL,
         iconFontFamily TEXT,
+        iconFontPackage TEXT,
+        iconKey TEXT,
         isCustom INTEGER DEFAULT 0,
         createdAt TEXT NOT NULL
       )
@@ -118,7 +121,11 @@ class LocalDatabaseService {
       await db.execute(
           'CREATE INDEX IF NOT EXISTS idx_records_date ON $_recordsTable (date DESC)');
     }
-    // Future migrations: add further `if (oldVersion < N)` blocks here.
+    if (oldVersion < 3) {
+      await db.execute('ALTER TABLE $_categoriesTable ADD COLUMN iconKey TEXT');
+      await db.execute(
+          'ALTER TABLE $_categoriesTable ADD COLUMN iconFontPackage TEXT');
+    }
   }
 
   // =============== TRANSACTION OPERATIONS ===============
@@ -264,6 +271,8 @@ class LocalDatabaseService {
         'name': category.name,
         'iconCodePoint': category.icon.codePoint,
         'iconFontFamily': category.icon.fontFamily,
+        'iconFontPackage': category.icon.fontPackage,
+        'iconKey': category.iconKey,
         'isCustom': category.isCustom ? 1 : 0,
         'createdAt': DateTime.now().toIso8601String(),
       },
@@ -283,6 +292,8 @@ class LocalDatabaseService {
           'name': category.name,
           'iconCodePoint': category.icon.codePoint,
           'iconFontFamily': category.icon.fontFamily,
+          'iconFontPackage': category.icon.fontPackage,
+          'iconKey': category.iconKey,
           'isCustom': category.isCustom ? 1 : 0,
           'createdAt': DateTime.now().toIso8601String(),
         },
@@ -307,7 +318,9 @@ class LocalDatabaseService {
         icon: IconData(
           maps[i]['iconCodePoint'],
           fontFamily: maps[i]['iconFontFamily'],
+          fontPackage: maps[i]['iconFontPackage'],
         ),
+        iconKey: maps[i]['iconKey'],
         isCustom: maps[i]['isCustom'] == 1,
       );
     });

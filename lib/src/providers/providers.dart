@@ -6,6 +6,7 @@ import '../services/firestore_service.dart';
 import '../services/biometric_auth_service.dart';
 import '../services/local_database_service.dart';
 import '../services/settings_service.dart';
+import '../data/category_icon_catalog.dart';
 
 // ─── Theme ───────────────────────────────────────────────────────────────────
 class ThemeModeNotifier extends StateNotifier<ThemeMode> {
@@ -134,19 +135,29 @@ class CategoryListNotifier extends StateNotifier<List<Category>> {
 
   static List<Category> _getDefaultCategories() {
     return [
-      Category(id: 'food', name: 'Food', icon: Icons.fastfood),
-      Category(id: 'health', name: 'Health', icon: Icons.health_and_safety),
-      Category(
-          id: 'electronics', name: 'Electronics', icon: Icons.devices_other),
-      Category(id: 'travel', name: 'Travel', icon: Icons.flight),
-      Category(id: 'bills', name: 'Bills', icon: Icons.receipt_long),
-      Category(id: 'recharge', name: 'Recharge', icon: Icons.phone_android),
-      Category(id: 'social', name: 'Social', icon: Icons.people),
-      Category(id: 'shopping', name: 'Shopping', icon: Icons.shopping_bag),
-      Category(id: 'salary', name: 'Salary', icon: Icons.work),
-      Category(id: 'investment', name: 'Investment', icon: Icons.trending_up),
-      Category(id: 'home', name: 'Home', icon: Icons.home),
+      _defaultCategory('food', 'Food'),
+      _defaultCategory('health', 'Health'),
+      _defaultCategory('electronics', 'Electronics'),
+      _defaultCategory('travel', 'Travel'),
+      _defaultCategory('bills', 'Bills'),
+      _defaultCategory('recharge', 'Recharge'),
+      _defaultCategory('social', 'Social'),
+      _defaultCategory('shopping', 'Shopping'),
+      _defaultCategory('salary', 'Salary'),
+      _defaultCategory('investment', 'Investment'),
+      _defaultCategory('home', 'Home'),
     ];
+  }
+
+  static Category _defaultCategory(String id, String name) {
+    final iconKey = CategoryIconCatalog.keyForCategoryId(id) ??
+        CategoryIconCatalog.defaultIcon.key;
+    return Category(
+      id: id,
+      name: name,
+      icon: CategoryIconCatalog.iconForKey(iconKey),
+      iconKey: iconKey,
+    );
   }
 
   void _loadCategories() {

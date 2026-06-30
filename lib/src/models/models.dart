@@ -69,12 +69,14 @@ class Category {
   final String id;
   final String name;
   final IconData icon;
+  final String? iconKey;
   final bool isCustom;
 
   Category({
     required this.id,
     required this.name,
     required this.icon,
+    this.iconKey,
     this.isCustom = false,
   });
 
@@ -83,6 +85,8 @@ class Category {
         'name': name,
         'iconCodePoint': icon.codePoint,
         'iconFontFamily': icon.fontFamily,
+        'iconFontPackage': icon.fontPackage,
+        'iconKey': iconKey,
         'isCustom': isCustom,
       };
 
@@ -92,7 +96,9 @@ class Category {
         icon: IconData(
           json['iconCodePoint'] as int,
           fontFamily: json['iconFontFamily'] as String?,
+          fontPackage: json['iconFontPackage'] as String?,
         ),
+        iconKey: json['iconKey'] as String?,
         isCustom: json['isCustom'] as bool? ?? false,
       );
 
@@ -100,12 +106,14 @@ class Category {
     String? id,
     String? name,
     IconData? icon,
+    String? iconKey,
     bool? isCustom,
   }) =>
       Category(
         id: id ?? this.id,
         name: name ?? this.name,
         icon: icon ?? this.icon,
+        iconKey: iconKey ?? this.iconKey,
         isCustom: isCustom ?? this.isCustom,
       );
 }

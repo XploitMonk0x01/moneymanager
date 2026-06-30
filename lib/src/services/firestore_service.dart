@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../models/models.dart' as app;
 import '../data/category_data.dart';
+import '../data/category_icon_catalog.dart';
 
 class FirestoreService {
   final _db = FirebaseFirestore.instance;
@@ -141,6 +142,8 @@ class FirestoreService {
         'name': category.name,
         'iconCodePoint': category.icon.codePoint,
         'iconFontFamily': category.icon.fontFamily,
+        'iconFontPackage': category.icon.fontPackage,
+        'iconKey': category.iconKey,
         'isCustom': category.isCustom,
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -157,22 +160,33 @@ class FirestoreService {
         .map((snapshot) {
       return snapshot.docs.map((doc) {
         final data = doc.data();
-        var iconData = _createIconData(
-          data['iconCodePoint'] ?? Icons.category.codePoint,
-          data['iconFontFamily'],
-        );
+        final savedIconKey = data['iconKey'] as String?;
+        var resolvedIconKey = savedIconKey;
+        var iconData = CategoryIconCatalog.iconForKey(savedIconKey);
 
-        if (iconData == Icons.help_outline) {
+        if (savedIconKey == null || savedIconKey.isEmpty) {
+          iconData = _createIconData(
+            data['iconCodePoint'] ?? Icons.category.codePoint,
+            data['iconFontFamily'],
+          );
+          resolvedIconKey = CategoryIconCatalog.keyForIconData(iconData);
+        }
+
+        if (iconData == Icons.help_outline || resolvedIconKey == null) {
           // Fallback to a CategoryData known icon by using the category
           // name. This helps in cases where the stored codePoint is not
           // mapped but the display name matches a known default.
-          iconData = CategoryData.getIcon((data['name'] ?? doc.id) as String);
+          resolvedIconKey = CategoryIconCatalog.keyForCategoryId(doc.id);
+          iconData = resolvedIconKey != null
+              ? CategoryIconCatalog.iconForKey(resolvedIconKey)
+              : CategoryData.getIcon((data['name'] ?? doc.id) as String);
         }
 
         return app.Category(
           id: doc.id,
           name: data['name'] ?? '',
           icon: iconData,
+          iconKey: resolvedIconKey,
           isCustom: data['isCustom'] ?? false,
         );
       }).toList();
@@ -194,6 +208,7 @@ class FirestoreService {
         'iconCodePoint': category.icon.codePoint,
         'iconFontFamily': category.icon.fontFamily,
         'iconFontPackage': category.icon.fontPackage,
+        'iconKey': category.iconKey,
         'isCustom': category.isCustom,
       });
     } catch (e) {
@@ -467,30 +482,19 @@ class FirestoreService {
       if (categoriesSnapshot.docs.isEmpty) {
         // Add default categories
         final defaultCategories = [
-          app.Category(id: 'food', name: 'Food', icon: Icons.fastfood),
-          app.Category(
-              id: 'health', name: 'Health', icon: Icons.health_and_safety),
-          app.Category(
-              id: 'electronics',
-              name: 'Electronics',
-              icon: Icons.devices_other),
-          app.Category(id: 'travel', name: 'Travel', icon: Icons.flight),
-          app.Category(id: 'bills', name: 'Bills', icon: Icons.receipt_long),
-          app.Category(
-              id: 'recharge', name: 'Recharge', icon: Icons.phone_android),
-          app.Category(id: 'social', name: 'Social', icon: Icons.people),
-          app.Category(
-              id: 'shopping', name: 'Shopping', icon: Icons.shopping_bag),
-          app.Category(id: 'salary', name: 'Salary', icon: Icons.work),
-          app.Category(
-              id: 'investment', name: 'Investment', icon: Icons.trending_up),
-          app.Category(
-              id: 'maintenance',
-              name: 'Maintenance',
-              icon: Icons.home_repair_service),
-          app.Category(id: 'home', name: 'Home', icon: Icons.home),
-          app.Category(
-              id: 'other_expense', name: 'Other', icon: Icons.more_horiz),
+          _defaultCategory('food', 'Food'),
+          _defaultCategory('health', 'Health'),
+          _defaultCategory('electronics', 'Electronics'),
+          _defaultCategory('travel', 'Travel'),
+          _defaultCategory('bills', 'Bills'),
+          _defaultCategory('recharge', 'Recharge'),
+          _defaultCategory('social', 'Social'),
+          _defaultCategory('shopping', 'Shopping'),
+          _defaultCategory('salary', 'Salary'),
+          _defaultCategory('investment', 'Investment'),
+          _defaultCategory('maintenance', 'Maintenance'),
+          _defaultCategory('home', 'Home'),
+          _defaultCategory('other_expense', 'Other'),
         ];
 
         for (final category in defaultCategories) {
@@ -686,5 +690,16 @@ class FirestoreService {
     } catch (e) {
       throw Exception('Failed to delete all user data: $e');
     }
+  }
+
+  app.Category _defaultCategory(String id, String name) {
+    final iconKey = CategoryIconCatalog.keyForCategoryId(id) ??
+        CategoryIconCatalog.defaultIcon.key;
+    return app.Category(
+      id: id,
+      name: name,
+      icon: CategoryIconCatalog.iconForKey(iconKey),
+      iconKey: iconKey,
+    );
   }
 }

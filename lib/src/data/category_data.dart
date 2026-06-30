@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 
 class CategoryData {
   static final Map<String, IconData> _categoryIcons = {
@@ -31,7 +30,7 @@ class CategoryData {
     'clothing': Icons.checkroom,
     'beauty': Icons.face,
     'fitness': Icons.fitness_center,
-    'pet': MdiIcons.dog,
+    'pet': Icons.pets,
     'gift_expense': Icons.card_giftcard,
     'charity': Icons.volunteer_activism,
     'tax': Icons.account_balance,
@@ -46,6 +45,7 @@ class CategoryData {
     'gas': Icons.local_fire_department,
     'maintenance': Icons.home_repair_service,
     'home': Icons.home,
+    'electronics': Icons.devices_other,
     'other_expense': Icons.more_horiz,
   };
 
@@ -93,6 +93,7 @@ class CategoryData {
     'gas': Colors.orange.shade500,
     'maintenance': Colors.grey.shade700,
     'home': Colors.brown.shade600,
+    'electronics': Colors.blueGrey.shade400,
     'other_expense': Colors.grey,
   };
 
@@ -125,7 +126,7 @@ class CategoryData {
     {'id': 'clothing', 'name': 'Clothing', 'icon': Icons.checkroom},
     {'id': 'beauty', 'name': 'Beauty & Personal Care', 'icon': Icons.face},
     {'id': 'fitness', 'name': 'Fitness & Sports', 'icon': Icons.fitness_center},
-    {'id': 'pet', 'name': 'Pet Care', 'icon': MdiIcons.dog},
+    {'id': 'pet', 'name': 'Pet Care', 'icon': Icons.pets},
     {
       'id': 'gift_expense',
       'name': 'Gifts & Donations',
@@ -152,6 +153,7 @@ class CategoryData {
       'icon': Icons.home_repair_service
     },
     {'id': 'home', 'name': 'Home', 'icon': Icons.home},
+    {'id': 'electronics', 'name': 'Electronics', 'icon': Icons.devices_other},
     {'id': 'other_expense', 'name': 'Other', 'icon': Icons.more_horiz},
   ];
 

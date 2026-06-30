@@ -29,23 +29,37 @@ class TransactionListTile extends ConsumerWidget {
     final category = _resolveCategory(categories);
     final categoryColor = _resolveCategoryColor(category);
 
-    return OpenContainer(
-      closedElevation: 0,
-      openElevation: 0,
-      closedShape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      closedColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-      openColor: categoryColor,
-      transitionDuration: const Duration(milliseconds: 500),
-      transitionType: ContainerTransitionType.fadeThrough,
-      openBuilder: (context, _) =>
-          TransactionViewScreen(transaction: transaction),
-      closedBuilder: (context, openContainer) => _buildClosedTile(
-        context,
-        openContainer,
-        category,
-        categoryColor,
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeOutQuart,
+      builder: (context, value, child) {
+        return Transform.translate(
+          offset: Offset(0, 30 * (1 - value)),
+          child: Opacity(
+            opacity: value,
+            child: child,
+          ),
+        );
+      },
+      child: OpenContainer(
+        closedElevation: 0,
+        openElevation: 0,
+        closedShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        closedColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        openColor: categoryColor,
+        transitionDuration: const Duration(milliseconds: 500),
+        transitionType: ContainerTransitionType.fadeThrough,
+        openBuilder: (context, _) =>
+            TransactionViewScreen(transaction: transaction),
+        closedBuilder: (context, openContainer) => _buildClosedTile(
+          context,
+          openContainer,
+          category,
+          categoryColor,
+        ),
       ),
     );
   }
@@ -94,11 +108,11 @@ class TransactionListTile extends ConsumerWidget {
     final transactionColor =
         isIncome ? Colors.green.shade600 : colorScheme.error;
 
-    return Card(
+    return Card.outlined(
       margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.hardEdge,
       child: InkWell(
         onTap: openContainer,
-        borderRadius: BorderRadius.circular(12),
         child: ListTile(
           leading: _buildCategoryAvatar(category, categoryColor),
           title: Text(

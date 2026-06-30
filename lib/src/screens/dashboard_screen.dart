@@ -386,7 +386,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             ),
                           ),
                           ...dayTransactions.map((transaction) =>
-                              _buildTransactionCard(transaction, context)),
+                              TransactionListTile(
+                                transaction: transaction,
+                                onView: () => _viewTransaction(transaction),
+                                onEdit: () => _editTransaction(transaction),
+                                onDelete: () => _deleteTransaction(transaction),
+                              )),
                           const SizedBox(height: 16),
                         ],
                       );
@@ -647,229 +652,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  Widget _buildTransactionCard(Transaction transaction, BuildContext context) {
-    // Get categories from provider to support custom categories
-    final categories = ref.watch(categoryListProvider);
-    final rawCategory = categories.firstWhere(
-      (c) => c.id == transaction.categoryId,
-      orElse: () => Category(
-        id: transaction.categoryId,
-        name: CategoryData.getName(transaction.categoryId), // Fallback
-        icon: CategoryData.getIcon(transaction.categoryId),
-      ),
-    );
-
-    // Ensure we have a usable icon and color even for custom categories
-    var category = rawCategory;
-    if (category.icon == Icons.help_outline) {
-      // Try to map by the display name to a canonical id
-      final normalized = CategoryData.normalizeId(category.name);
-      final fallbackIcon = CategoryData.getIcon(normalized);
-      category = Category(
-        id: category.id,
-        name: category.name,
-        icon: fallbackIcon,
-        isCustom: category.isCustom,
-      );
-    }
-
-    final rawColor = CategoryData.getColor(category.id);
-    final categoryColor = rawColor == Colors.grey
-        ? CategoryData.getColor(CategoryData.normalizeId(category.name))
-        : rawColor;
-
-    return OpenContainer(
-      closedElevation: 0,
-      openElevation: 0,
-      closedShape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      closedColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-      openColor: categoryColor,
-      transitionDuration: const Duration(milliseconds: 500),
-      transitionType: ContainerTransitionType.fadeThrough,
-      openBuilder: (context, _) =>
-          TransactionViewScreen(transaction: transaction),
-      closedBuilder: (context, openContainer) => Card(
-        margin: const EdgeInsets.only(bottom: 8),
-        child: InkWell(
-          onTap: openContainer,
-          borderRadius: BorderRadius.circular(12),
-          child: ListTile(
-            leading: Hero(
-              tag: 'transaction_${transaction.id}_icon',
-              child: CircleAvatar(
-                radius: 22,
-                backgroundColor: categoryColor.withValues(alpha: 0.18),
-                child: Icon(
-                  category.icon,
-                  color: (CategoryData.getColor(category.id) == Colors.grey)
-                      ? CategoryData.getColor(
-                          CategoryData.normalizeId(category.name))
-                      : CategoryData.getColor(category.id),
-                  size: 20,
-                ),
-              ),
-            ),
-            title: Text(category.name),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (transaction.notes?.isNotEmpty == true)
-                  Text(transaction.notes!),
-                Row(
-                  children: [
-                    _buildPaymentMethodIcon(
-                        transaction.paymentMethod, transaction.upiApp, context),
-                  ],
-                ),
-              ],
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Hero(
-                  tag: 'transaction_${transaction.id}_amount',
-                  child: Material(
-                    color: Colors.transparent,
-                    child: Text(
-                      '${transaction.isIncome ? '+' : '-'}₹${NumberFormat('#,##0.00').format(transaction.amount)}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: _getTransactionColor(transaction.isIncome),
-                      ),
-                    ),
-                  ),
-                ),
-                PopupMenuButton<String>(
-                  icon: Icon(
-                    Icons.more_vert,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  onSelected: (value) {
-                    if (value == 'view') {
-                      _viewTransaction(transaction);
-                    } else if (value == 'edit') {
-                      _editTransaction(transaction);
-                    } else if (value == 'delete') {
-                      _deleteTransaction(transaction);
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    const PopupMenuItem(
-                      value: 'view',
-                      child: Row(
-                        children: [
-                          Icon(Icons.visibility),
-                          SizedBox(width: 8),
-                          Text('View Details'),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'edit',
-                      child: Row(
-                        children: [
-                          Icon(Icons.edit),
-                          SizedBox(width: 8),
-                          Text('Edit'),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Row(
-                        children: [
-                          Icon(Icons.delete),
-                          SizedBox(width: 8),
-                          Text('Delete'),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPaymentMethodIcon(
-      String paymentMethod, String? upiApp, BuildContext context) {
-    switch (paymentMethod.toLowerCase()) {
-      case 'upi':
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.account_balance_wallet, size: 20),
-            const SizedBox(width: 4),
-            if (upiApp != null)
-              Text(
-                upiApp,
-                style: Theme.of(context).textTheme.bodyMedium,
-                overflow: TextOverflow.ellipsis,
-              ),
-          ],
-        );
-      case 'cash':
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.money, size: 20, color: Colors.green),
-            const SizedBox(width: 4),
-            Text(
-              'Cash',
-              style: Theme.of(context).textTheme.bodyMedium,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        );
-      case 'card':
-      case 'credit card':
-      case 'debit card':
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.credit_card, size: 20, color: Colors.blue),
-            const SizedBox(width: 4),
-            Text(
-              'Card',
-              style: Theme.of(context).textTheme.bodyMedium,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        );
-      case 'bank transfer':
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.account_balance, size: 20, color: Colors.orange),
-            const SizedBox(width: 4),
-            Text(
-              'Bank',
-              style: Theme.of(context).textTheme.bodyMedium,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        );
-      default:
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.payment, size: 20),
-            const SizedBox(width: 4),
-            Text(
-              paymentMethod,
-              style: Theme.of(context).textTheme.bodyMedium,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        );
-    }
-  }
-
   void _viewTransaction(Transaction transaction) {
     Navigator.of(context).push(
       PageRouteBuilder(
@@ -957,14 +739,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: const CategoryManagementSheet(),
+      showDragHandle: true,
+      useSafeArea: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
+      builder: (context) => const CategoryManagementSheet(),
     );
   }
 
