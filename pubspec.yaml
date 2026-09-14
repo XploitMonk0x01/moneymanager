@@ -19,7 +19,7 @@ dependencies:
   dynamic_color: ^1.7.0
   share_plus: ^7.2.1
   local_auth: ^2.1.8
-  sqflite: ^2.3.2
+  sqflite: ^2.4.4
   path_provider: ^2.1.2
   shared_preferences: ^2.5.4
   file_picker: ^8.1.6
